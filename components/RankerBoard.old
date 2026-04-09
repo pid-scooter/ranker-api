@@ -1,0 +1,381 @@
+"use client";
+
+
+import { useState } from "react";
+
+import {
+
+  DragDropContext,
+
+  Droppable,
+
+  Draggable,
+
+} from "@hello-pangea/dnd";
+
+
+const initialItems = [
+
+  { id: "1", content: "Masters Sunday" },
+
+  { id: "2", content: "Super Bowl" },
+
+  { id: "3", content: "Game 7 NBA Finals" },
+
+  { id: "4", content: "World Series Game 7" },
+
+  { id: "5", content: "CFB National Championship" },
+
+  { id: "6", content: "Ryder Cup Sunday" },
+
+  { id: "7", content: "NCAA Final Four" },
+
+  { id: "8", content: "US Open Final" },
+
+  { id: "9", content: "Stanley Cup Game 7" },
+
+  { id: "10", content: "Olympic Gold Medal Game" },
+
+];
+
+
+export default function RankerBoard() {
+
+  const [items, setItems] = useState(initialItems);
+
+  const [name, setName] = useState("");
+
+  const [email, setEmail] = useState("");
+
+
+  const onDragEnd = (result) => {
+
+    if (!result.destination) return;
+
+
+    const reordered = Array.from(items);
+
+    const [moved] = reordered.splice(result.source.index, 1);
+
+    reordered.splice(result.destination.index, 0, moved);
+
+
+    setItems(reordered);
+
+  };
+
+
+  const submitRanking = async () => {
+
+    console.log("Submitting...");
+
+
+    const rankings = items.map((item) => item.content);
+
+
+    try {
+
+      const res = await fetch("http://10.87.3.255:3001/submit-ranking", {
+
+        method: "POST",
+
+        headers: {
+
+          "Content-Type": "application/json",
+
+        },
+
+        body: JSON.stringify({ name, email, rankings }),
+
+      });
+
+
+      console.log("Response status:", res.status);
+
+
+      if (res.ok) {
+
+        window.location.href = "/confirmation";
+
+      } else {
+
+        alert("Something went wrong.");
+
+      }
+
+    } catch (err) {
+
+      console.error("ERROR:", err);
+
+      alert("Failed to submit. Check connection.");
+
+    }
+
+  };
+
+
+  return (
+
+    <div
+
+      style={{
+
+        padding: 20,
+
+        background: "#0f172a",
+
+        minHeight: "100vh",
+
+        color: "white",
+
+      }}
+
+    >
+
+      {/* TITLE */}
+
+      <h1 style={{ textAlign: "center", marginBottom: 20 }}>
+
+        🏆 Play It Down Top 10
+
+      </h1>
+
+
+      {/* FORM */}
+
+<div style={{ textAlign: "center", marginBottom: 15 }}>
+  <button
+    onClick={() => (window.location.href = "/leaderboard")}
+    style={{
+      padding: "10px 20px",
+      background: "#f97316",
+      border: "none",
+      color: "white",
+      borderRadius: 6,
+      cursor: "pointer",
+      fontWeight: "bold",
+    }}
+  >
+    📊 View Leaderboard
+  </button>
+</div>
+      <div style={{ marginBottom: 20, textAlign: "center" }}>
+
+        <input
+
+          placeholder="Your Name"
+
+          value={name}
+
+          onChange={(e) => setName(e.target.value)}
+          required
+          style={{
+
+            marginRight: 10,
+
+            padding: 10,
+
+            borderRadius: 6,
+
+            border: "none",
+
+          }}
+
+        />
+
+
+        <input
+
+          placeholder="Your Email"
+
+          value={email}
+
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          style={{
+
+            padding: 10,
+
+            borderRadius: 6,
+
+            border: "none",
+
+          }}
+
+        />
+
+      </div>
+<div
+  style={{
+    background: "#1e293b",
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 15,
+    textAlign: "center",
+    fontWeight: "bold",
+    border: "1px solid #334155",
+  }}
+>
+  <span style={{ color: "#f97316" }}>🏆 Scoring System:</span>{" "}
+  1st place = 10 points • 10th place = 1 point
+</div>
+
+      {/* RANKING LIST */}
+
+      <DragDropContext onDragEnd={onDragEnd}>
+
+        <Droppable droppableId="rankings">
+
+          {(provided) => (
+
+            <div
+
+              ref={provided.innerRef}
+
+              {...provided.droppableProps}
+
+              style={{
+
+                maxWidth: 600,
+
+                margin: "0 auto",
+
+              }}
+
+            >
+
+              {items.map((item, index) => (
+
+                <Draggable
+
+                  key={item.id}
+
+                  draggableId={item.id}
+
+                  index={index}
+
+                >
+
+                  {(provided) => (
+
+                    <div
+
+                      ref={provided.innerRef}
+
+                      {...provided.draggableProps}
+
+                      {...provided.dragHandleProps}
+
+                      style={{
+
+                        display: "flex",
+
+                        alignItems: "center",
+
+                        marginBottom: 10,
+
+                        padding: 12,
+
+                        background: "#1e293b",
+
+                        borderRadius: 6,
+
+                        fontWeight: "bold",
+
+                        ...provided.draggableProps.style,
+
+                      }}
+
+                    >
+
+                      {/* Rank Number */}
+
+                      <div
+
+                        style={{
+
+                          width: 50,
+
+                          fontSize: 18,
+
+                          color: "#f97316",
+
+                        }}
+
+                      >
+
+                        #{index + 1}
+
+                      </div>
+
+
+                      {/* Event */}
+
+                      <div>{item.content}</div>
+
+                    </div>
+
+                  )}
+
+                </Draggable>
+
+              ))}
+
+
+              {provided.placeholder}
+
+            </div>
+
+          )}
+
+        </Droppable>
+
+      </DragDropContext>
+
+
+      {/* SUBMIT BUTTON */}
+
+      <div style={{ textAlign: "center" }}>
+
+        <button
+
+          onClick={submitRanking}
+
+          style={{
+
+            marginTop: 20,
+
+            padding: "12px 24px",
+
+            background: "#f97316",
+
+            color: "white",
+
+            border: "none",
+
+            borderRadius: 6,
+
+            cursor: "pointer",
+
+            fontWeight: "bold",
+
+            fontSize: 16,
+
+          }}
+
+        >
+if (!name || !email) {
+  alert("Please enter your name and email");
+  return;
+}
+          Submit Rankings 📩
+
+        </button>
+
+      </div>
+
+    </div>
+
+  );
+
+}
